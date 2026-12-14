@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desktop OS demo</title>
+<meta name="claude:search" content="A browser-based mock desktop operating system. Open draggable windows (terminal, files, editor, security centre, settings), switch themes and rename the OS to preview how a custom OS could look. Styled as a glassy desktop with a floating dock. Also known as a web OS or desktop UI mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#1b1f3b;--bg2:#5a2f6b;--acc:#8fa8ff;--on:#10142b;--glass:rgba(26,30,58,.7);--win:#1e2243;--line:rgba(255,255,255,.12);--txt:#eceffd;--mut:#9aa0c4;--blur:16px;color-scheme:dark}
+[data-t=paper]{--bg1:#cfdcec;--bg2:#eadcf0;--acc:#3556d8;--on:#fff;--glass:rgba(255,255,255,.72);--win:#fbfcff;--line:rgba(20,30,60,.14);--txt:#182040;--mut:#5b6486;color-scheme:light}
+[data-t=forest]{--bg1:#0d2620;--bg2:#27594a;--acc:#7be0a8;--on:#082018;--glass:rgba(13,38,32,.72);--win:#12302a;--txt:#e6f6ee;--mut:#8fb5a4}
+[data-t=mono]{--bg1:#141414;--bg2:#3b3b3b;--acc:#f2f2f2;--on:#141414;--glass:rgba(24,24,24,.74);--win:#1c1c1c;--txt:#efefef;--mut:#9a9a9a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font:15px/1.45 "Space Grotesk",system-ui,sans-serif;background:var(--bg1);color:var(--txt);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#desk{position:fixed;inset:0;background:linear-gradient(155deg,var(--bg1),var(--bg2))}
+#desk::before{content:"";position:absolute;width:46vmax;height:46vmax;right:-10vmax;bottom:-14vmax;border-radius:50%;background:radial-gradient(circle,var(--acc),transparent 66%);opacity:.28}
+#top{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:34px;z-index:900;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--glass);backdrop-filter:blur(var(--blur));border-bottom:1px solid var(--line);font-size:13px}
+#top b{font-weight:700}#top span{color:var(--mut)}
+#dock{position:fixed;z-index:900;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;padding:8px 12px;border-radius:20px;background:var(--glass);backdrop-filter:blur(var(--blur));border:1px solid var(--line)}
+body.dl #dock{left:12px;bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column}
+.di{position:relative;width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--win);color:var(--acc);font:600 17px "JetBrains Mono",monospace;cursor:pointer;transition:transform .15s}
+.di:hover{transform:translateY(-4px)}.di:focus-visible,.b:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.di.run::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--win);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;max-width:100vw}
+.win.max{left:0!important;top:34px!important;width:100%!important;height:calc(100% - 34px)!important;border-radius:0}
+.win header{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--glass);border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none}
+.win header em{flex:1;font-style:normal;font-weight:500;font-size:13px;text-align:center;color:var(--mut)}
+.b{width:13px;height:13px;border-radius:50%;border:0;padding:0;cursor:pointer}
+.b.c{background:#ff6b6b}.b.m{background:#ffc857}.b.x{background:#5fd38d}
+.bd{flex:1;overflow:auto;padding:14px}
+.bd.t{padding:0;font:13px/1.5 "JetBrains Mono",monospace;display:flex;flex-direction:column}
+.out{flex:1;overflow:auto;padding:12px;white-space:pre-wrap;word-break:break-word}
+.ln{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}.ln span{color:var(--acc)}
+.ln input{flex:1;min-width:0;background:none;border:0;color:var(--txt);font:inherit;outline:0}
+button.k{font:inherit;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer}
+button.k.on{background:var(--acc);color:var(--on);border-color:transparent}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--mut)}
+.set h4{margin:16px 0 8px;font-size:13px;color:var(--mut);font-weight:500}.set h4:first-child{margin-top:0}
+.set .g{display:flex;gap:8px;flex-wrap:wrap}
+input.tx{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);font:inherit}
+.sw{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--txt);transition:transform .2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(18px);background:var(--on)}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.fl div{padding:12px 6px;text-align:center;border:1px solid var(--line);border-radius:11px;font-size:13px}.fl i{display:block;font-style:normal;font-size:26px;color:var(--acc)}
+textarea.ed{width:100%;height:100%;resize:none;border:0;outline:0;background:transparent;color:var(--txt);font:13px/1.6 "JetBrains Mono",monospace}
+#boot{position:fixed;inset:0;z-index:2000;background:var(--bg1);display:grid;place-items:center;text-align:center;transition:opacity .6s}
+#boot h1{margin:0 0 18px;font-size:34px;letter-spacing:.02em}
+#boot div{width:180px;height:4px;border-radius:2px;background:var(--line);margin:auto;overflow:hidden}
+#boot div i{display:block;height:100%;width:0;background:var(--acc);animation:ld 1.8s ease-in-out forwards}
+@keyframes ld{to{width:100%}}
+#boot.off{opacity:0;pointer-events:none}
+@media(max-width:700px){#dock{gap:6px;padding:6px 8px}.di{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#boot div i{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="boot"><section><h1 id="bn">Lindo OS</h1><div><i></i></div><p style="color:var(--mut);font-size:13px">Secure boot verified. Tap to skip.</p></section></div>
+<div id="desk"></div>
+<div id="top"><b id="osn">Lindo OS</b><span id="clk"></span></div>
+<nav id="dock" aria-label="Apps"></nav>
+<script>
+const $=s=>document.querySelector(s);
+let OS="Lindo OS",z=10,n=0;const W={};
+const apps={
+ term:{t:"Terminal",i:"›_",w:520,h:340,r:term},
+ files:{t:"Files",i:"▤",w:480,h:320,r:files},
+ edit:{t:"Editor",i:"{ }",w:520,h:340,r:edit},
+ sec:{t:"Security",i:"◈",w:420,h:360,r:sec},
+ set:{t:"Settings",i:"⚙",w:440,h:420,r:settings}
+};
+const dock=$("#dock");
+for(const k in apps){const b=document.createElement("button");b.className="di";b.id="d-"+k;b.title=apps[k].t;b.setAttribute("aria-label",apps[k].t);b.textContent=apps[k].i;b.onclick=()=>openApp(k);dock.append(b)}
+function openApp(k){
+ if(W[k]){W[k].style.display="flex";focus(W[k]);return}
+ const a=apps[k],w=document.createElement("section");w.className="win";w.dataset.k=k;
+ const small=innerWidth<700;
+ w.style.cssText=`width:${a.w}px;height:${a.h}px;left:${70+n*28}px;top:${64+n*24}px`;n=(n+1)%6;
+ w.innerHTML=`<header><button class="b c" aria-label="Close"></button><button class="b m" aria-label="Minimise"></button><button class="b x" aria-label="Maximise"></button><em>${a.t}</em></header><div class="bd"></div>`;
+ if(small)w.classList.add("max");
+ $("#desk").append(w);W[k]=w;
+ const h=w.firstChild,bd=w.lastChild;
+ w.querySelector(".c").onclick=()=>{w.remove();delete W[k];$("#d-"+k).classList.remove("run")};
+ w.querySelector(".m").onclick=()=>w.style.display="none";
+ w.querySelector(".x").onclick=()=>w.classList.toggle("max");
+ h.ondblclick=()=>w.classList.toggle("max");
+ h.onpointerdown=e=>{focus(w);if(e.target.closest(".b")||w.classList.contains("max"))return;
+  const r=w.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;h.setPointerCapture(e.pointerId);
+  h.onpointermove=v=>{w.style.left=Math.max(0,v.clientX-dx)+"px";w.style.top=Math.max(34,Math.min(innerHeight-60,v.clientY-dy))+"px"};
+  h.onpointerup=()=>h.onpointermove=null};
+ w.onpointerdown=()=>focus(w);
+ a.r(bd);$("#d-"+k).classList.add("run");focus(w)}
+function focus(w){w.style.zIndex=++z}
+
+function term(b){
+ b.className="bd t";
+ b.innerHTML='<div class="out"></div><div class="ln"><span></span><input spellcheck="false" autocomplete="off" aria-label="Command"></div>';
+ const o=b.querySelector(".out"),i=b.querySelector("input"),p=b.querySelector(".ln span");
+ const say=t=>{o.textContent+=t+"\n";o.scrollTop=o.scrollHeight};
+ const pr=()=>p.textContent="dev@"+OS.toLowerCase().replace(/\W+/g,"-")+":~$";pr();
+ say("Welcome to "+OS+". Type help to see commands.");
+ const C={
+  help:()=>"help  about  neofetch  ls  date  whoami  security  theme <dusk|paper|forest|mono>  open <app>  clear",
+  about:()=>OS+" is a demo desktop. Everything here is a mock-up, so you can decide how you want your real OS to look.",
+  whoami:()=>"dev (standard user, no root)",
+  ls:()=>"projects/  documents/  downloads/  notes.txt",
+  date:()=>new Date().toString(),
+  neofetch:()=>OS+"\n---------\nKernel: demo-0.1 (microkernel)\nShell:  dsh 0.1\nTheme:  "+document.documentElement.dataset.t+"\nSecure boot: on\nDisk: encrypted",
+  security:()=>"Secure boot: on\nDisk encryption: on\nFirewall: deny by default\nApp sandbox: on",
+  theme:a=>["dusk","paper","forest","mono"].includes(a)?(setTheme(a),"Theme set to "+a):"Choose: dusk, paper, forest or mono",
+  open:a=>apps[a]?(openApp(a),"Opening "+apps[a].t):"Apps: "+Object.keys(apps).join(", "),
+  clear:()=>{o.textContent="";return ""}
+ };
+ i.onkeydown=e=>{if(e.key!=="Enter")return;const v=i.value.trim();i.value="";if(!v)return;
+  say(p.textContent+" "+v);const[c,...r]=v.split(/\s+/);
+  const f=C[c];const res=f?f(r[0]):"Command not found: "+c+". Type help.";if(res)say(res)};
+ setTimeout(()=>i.focus(),50)}
+
+function files(b){
+ const it=[["▣","projects"],["▣","documents"],["▣","downloads"],["▤","notes.txt"],["▤","todo.md"],["▤","readme.md"]];
+ b.innerHTML='<div class="fl">'+it.map(x=>`<div><i>${x[0]}</i>${x[1]}</div>`).join("")+"</div>"}
+
+function edit(b){
+ b.innerHTML='<textarea class="ed" spellcheck="false" aria-label="Editor">// My OS ideas\n// - Where should the dock live: bottom or left?\n// - Which theme feels right?\n// - Which apps come built in?\n\nfn main() {\n    println!("Hello from my own OS");\n}</textarea>'}
+
+function sec(b){
+ const L=[["Secure boot","Only signed code can start"],["Disk encryption","Data is unreadable without your key"],["Firewall","Blocks incoming traffic by default"],["App sandbox","Apps only get what you allow"]];
+ b.innerHTML='<div class="set"><h4 id="sc"></h4>'+L.map((x,i)=>`<label class="row"><span>${x[0]}<small>${x[1]}</small></span><input type="checkbox" class="sw" checked></label>`).join("")+"</div>";
+ const bx=[...b.querySelectorAll(".sw")],u=()=>{const c=bx.filter(x=>x.checked).length;b.querySelector("#sc").textContent=c===4?"All protections are on":c+" of 4 protections are on"};
+ bx.forEach(x=>x.onchange=u);u()}
+
+function settings(b){
+ const T=[["dusk","Dusk"],["paper","Paper"],["forest","Forest"],["mono","Mono"]];
+ b.innerHTML=`<div class="set"><h4>Theme</h4><div class="g" id="tg">${T.map(t=>`<button class="k" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
+ <h4>Dock position</h4><div class="g" id="dg"><button class="k" data-d="b">Bottom</button><button class="k" data-d="l">Left</button></div>
+ <h4>Glass effect</h4><div class="g" id="gg"><button class="k" data-g="16px">Frosted</button><button class="k" data-g="0px">Flat</button></div>
+ <h4>OS name</h4><input class="tx" id="nm" maxlength="20" aria-label="OS name" value="${OS}"></div>`;
+ const mark=()=>{b.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t===document.documentElement.dataset.t));
+  b.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",(x.dataset.d==="l")===document.body.classList.contains("dl")));
+  b.querySelectorAll("[data-g]").forEach(x=>x.classList.toggle("on",x.dataset.g===getComputedStyle(document.documentElement).getPropertyValue("--blur").trim()))};
+ b.onclick=e=>{const x=e.target.closest("button");if(!x)return;
+  if(x.dataset.t)setTheme(x.dataset.t);
+  if(x.dataset.d)document.body.classList.toggle("dl",x.dataset.d==="l");
+  if(x.dataset.g)document.documentElement.style.setProperty("--blur",x.dataset.g);mark()};
+ b.querySelector("#nm").oninput=e=>{OS=e.target.value||"My OS";$("#osn").textContent=OS;$("#bn").textContent=OS};
+ mark()}
+
+function setTheme(t){document.documentElement.dataset.t=t}
+setTheme("dusk");
+const tick=()=>$("#clk").textContent=new Date().toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"});tick();setInterval(tick,30000);
+const boot=$("#boot"),end=()=>boot.classList.add("off");
+boot.onclick=end;setTimeout(end,1900);
+setTimeout(()=>openApp("term"),700);
+</script>
+</body>
+</html>
